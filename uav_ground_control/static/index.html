@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UAV GCS · Flight Control</title>
+<style>
+:root {
+  --bg-deep: #060b1a; --bg-panel: rgba(10,18,34,0.95);
+  --border: rgba(59,130,246,0.12); --cyan: #3b82f6;
+  --green: #10b981; --red: #ef4444; --amber: #f59e0b;
+  --text: #e2e8f0; --dim: #64748b;
+  --font: 'Inter','Segoe UI','Microsoft YaHei',sans-serif;
+  --mono: 'JetBrains Mono','Cascadia Code','Consolas',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg-deep);color:var(--text);font-family:var(--font);height:100vh;overflow:hidden}
+#app{display:flex;width:100vw;height:100vh}
+
+/* ====== 背景 ====== */
+.bg-grid{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.04;
+  background-image:linear-gradient(rgba(59,130,246,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.3) 1px,transparent 1px);
+  background-size:40px 40px}
+
+/* ====== 侧边栏 ====== */
+.sidebar{width:220px;flex-shrink:0;background:var(--bg-panel);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:2;position:relative}
+.sidebar::after{content:'';position:absolute;right:0;top:10%;width:1px;height:80%;
+  background:linear-gradient(transparent,var(--cyan),transparent);opacity:.3}
+.sb-brand{padding:20px 18px;text-align:center;border-bottom:1px solid var(--border)}
+.sb-brand .hex{width:36px;height:36px;margin:0 auto 8px;border:2px solid var(--cyan);transform:rotate(45deg);display:flex;align-items:center;justify-content:center}
+.sb-brand .hex::after{content:'◆';transform:rotate(-45deg);color:var(--cyan);font-size:14px}
+.sb-brand h1{font-size:14px;font-weight:800;letter-spacing:3px;color:var(--cyan)}
+.sb-brand p{font-size:9px;color:var(--dim);margin-top:2px;letter-spacing:1px}
+.sb-nav{flex:1;padding:12px 0}
+.sb-nav .item{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;transition:.2s;border-left:2px solid transparent;font-size:12px;color:var(--dim)}
+.sb-nav .item:hover,.sb-nav .item.active{color:var(--cyan);background:rgba(59,130,246,.06);border-left-color:var(--cyan)}
+.sb-nav .item .icon{width:18px;text-align:center;font-size:14px}
+.sb-footer{padding:14px 18px;border-top:1px solid var(--border);font-size:10px;color:var(--dim)}
+.sb-footer .dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:6px;background:var(--red)}
+.sb-footer .dot.live{background:var(--green);box-shadow:0 0 6px var(--green)}
+
+/* ====== 主区域 ====== */
+.main-area{flex:1;display:flex;flex-direction:column;min-width:0;z-index:1}
+
+/* 顶栏 */
+.topbar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--bg-panel);border-bottom:1px solid var(--border);flex-shrink:0}
+.topbar .title{font-size:13px;font-weight:600;color:var(--text);letter-spacing:1px}
+.chips{display:flex;gap:16px}
+.chip{text-align:center}
+.chip .v{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--cyan)}
+.chip .v.warn{color:var(--amber)}.chip .v.danger{color:var(--red)}
+.chip .l{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+.topbar .right{display:flex;align-items:center;gap:12px;font-size:10px;color:var(--dim)}
+.topbar .badge{padding:2px 8px;border-radius:8px;background:var(--red);color:#fff;font-size:9px;font-weight:700}
+.topbar .badge.live{background:var(--green);color:#000}
+
+/* 内容区 */
+.content{flex:1;display:flex;min-height:0;overflow:hidden}
+
+/* 左侧: 聊天 */
+.chat-panel{flex:1;display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--border)}
+.chat-terminal{flex:1;display:flex;flex-direction:column;margin:12px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.chat-hdr{display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border);flex-shrink:0}
+.chat-hdr .dot{width:10px;height:10px;border-radius:50%}
+.chat-hdr .dot.r{background:var(--red)}.chat-hdr .dot.y{background:var(--amber)}.chat-hdr .dot.g{background:var(--green)}
+.chat-hdr .ttl{font-size:10px;color:var(--dim);letter-spacing:1px;margin-left:4px}
+.messages{flex:1;overflow-y:auto;padding:12px;font-family:var(--mono);font-size:11px;line-height:1.6}
+.messages .line{padding:2px 0;word-break:break-word}
+.messages .line.user{color:var(--cyan)}.messages .line.user::before{content:'> ';color:var(--cyan)}
+.messages .line.bot{color:var(--dim)}.messages .line.bot::before{content:'◆ ';color:var(--green)}
+.messages .line.info{color:var(--dim);font-size:10px;text-align:center}
+.messages .line.err{color:var(--red);background:rgba(239,68,68,.08);padding:4px 8px;border-radius:3px}
+.typing{color:var(--dim);font-size:10px;padding:4px 12px}
+.typing span{animation:blink 1.2s infinite}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.input-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border);flex-shrink:0}
+.input-row input{flex:1;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11px;outline:none}
+.input-row input:focus{border-color:var(--cyan)}
+.input-row button{padding:8px 16px;background:var(--cyan);border:none;border-radius:4px;color:#fff;font-weight:700;cursor:pointer;font-size:11px;letter-spacing:1px;transition:.2s}
+.input-row button:hover{box-shadow:0 0 12px rgba(59,130,246,.5)}
+.input-row button:disabled{opacity:.3;cursor:not-allowed}
+
+/* 右侧面板 */
+.side-panel{width:320px;flex-shrink:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;padding:12px}
+.card-title{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;margin-bottom:10px}
+
+/* 快捷 */
+.quick-row{display:flex;flex-wrap:wrap;gap:6px}
+.qb{padding:6px 12px;border-radius:4px;border:1px solid rgba(59,130,246,.2);background:rgba(59,130,246,.05);color:var(--cyan);font-size:10px;cursor:pointer;transition:.2s;white-space:nowrap}
+.qb:hover{background:rgba(59,130,246,.15);box-shadow:0 0 8px rgba(59,130,246,.2)}
+.qb.go{border-color:rgba(16,185,129,.3);color:var(--green)}.qb.go:hover{box-shadow:0 0 8px rgba(16,185,129,.3)}
+.qb.danger{border-color:rgba(239,68,68,.3);color:var(--red)}.qb.danger:hover{box-shadow:0 0 8px rgba(239,68,68,.3)}
+
+/* 摄像头 */
+.cam-box{border-radius:4px;border:1px solid var(--border);background:#000;min-height:160px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.cam-box img{width:100%;display:block}
+.cam-box .hud{position:absolute;top:6px;left:6px;font-family:var(--mono);font-size:8px;background:rgba(0,0,0,.7);padding:2px 6px;border-radius:2px;color:var(--green)}
+
+/* 位置图 */
+.pos-canvas{width:100%;height:110px;border-radius:4px;border:1px solid var(--border);background:rgba(0,0,0,.3)}
+
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bg-grid"></div>
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="hex"></div>
+      <h1>UAV.CTRL</h1>
+      <p>Flight Control System</p>
+    </div>
+    <nav class="sb-nav">
+      <div class="item active" onclick="switchTab(this,'chat')"><span class="icon">⌨</span> AI 控制台</div>
+      <div class="item" onclick="switchTab(this,'camera')"><span class="icon">◎</span> FPV 画面</div>
+      <div class="item" onclick="switchTab(this,'map')"><span class="icon">◉</span> 位置地图</div>
+    </nav>
+    <div class="sb-footer">
+      <span class="dot" id="sb-dot"></span><span id="sb-status">IDLE</span>
+      <div style="margin-top:4px" id="sb-clock"></div>
+      <div style="margin-top:2px;font-size:8px;opacity:.5">VER 2.1.0-BETA</div>
+    </div>
+  </aside>
+
+  <!-- 主区域 -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="title">AI 控制台 / Command Terminal</div>
+      <div class="chips">
+        <div class="chip"><div class="v" id="ch-alt">0.0m</div><div class="l">ALT</div></div>
+        <div class="chip"><div class="v" id="ch-x">0</div><div class="l">X 北</div></div>
+        <div class="chip"><div class="v" id="ch-y">0</div><div class="l">Y 东</div></div>
+        <div class="chip"><div class="v" id="ch-yaw">0°</div><div class="l">YAW</div></div>
+        <div class="chip"><div class="v" id="ch-state">LAND</div><div class="l">STATUS</div></div>
+      </div>
+      <div class="right">
+        <span class="badge" id="conn-badge">IDLE</span>
+        <span id="top-clock"></span>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- 聊天面板 -->
+      <div class="chat-panel" id="tab-chat">
+        <div class="chat-terminal">
+          <div class="chat-hdr">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+            <span class="ttl">TERMINAL — UAV Agent Session</span>
+          </div>
+          <div class="messages" id="msgs">
+            <div class="line info">════════════════════════════════</div>
+            <div class="line info">UAV Flight Control System v2.1</div>
+            <div class="line info">输入自然语言指令控制无人机</div>
+            <div class="line info">════════════════════════════════</div>
+          </div>
+          <div id="typing-area"></div>
+          <div class="input-row">
+            <input id="cmd" placeholder="告诉我你想做什么..." onkeyup="if(event.key==='Enter')send()">
+            <button id="sendbtn" onclick="send()">发送</button>
+          </div>
+        </div>
+        <!-- 快捷命令 -->
+        <div style="padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px">
+          <button class="qb go" onclick="quick('飞到15米高')">起飞 15m</button>
+          <button class="qb go" onclick="quick('飞到8米高')">起飞 8m</button>
+          <button class="qb" onclick="quick('看看周围有什么')">查看周围</button>
+          <button class="qb" onclick="quick('正前方有什么')">看前方</button>
+          <button class="qb" onclick="quick('飞到树的上方')">飞到树上</button>
+          <button class="qb" onclick="quick('降落')">降落</button>
+          <button class="qb danger" onclick="quick('紧急停止')">紧急停止</button>
+        </div>
+      </div>
+
+      <!-- FPV 面板 -->
+      <div class="chat-panel" id="tab-camera" style="display:none">
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px">
+          <div class="cam-box" style="max-width:640px;width:100%">
+            <img id="cam-img" alt="FPV">
+            <div class="hud"><span id="cam-age">--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 位置地图面板 -->
+      <div class="chat-panel" id="tab-map" style="display:none">
+        <div style="flex:1;padding:20px;display:flex;align-items:center;justify-content:center">
+          <canvas id="pmap" style="width:100%;height:100%;max-width:800px;max-height:500px;border-radius:6px;border:1px solid var(--border)"></canvas>
+        </div>
+      </div>
+
+      <!-- 右侧信息 -->
+      <div class="side-panel">
+        <div class="card">
+          <div class="card-title">Flight Telemetry</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px" id="telem-grid">
+            <!-- JS filled -->
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Position Map</div>
+          <canvas class="pos-canvas" id="pos-mini" width="280" height="110"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Quick Actions</div>
+          <div class="quick-row">
+            <button class="qb go" onclick="quick('飞到15米高')">起飞 15m</button>
+            <button class="qb go" onclick="quick('飞到8米高')">起飞 8m</button>
+            <button class="qb" onclick="quick('看看周围有什么')">查看周围</button>
+            <button class="qb" onclick="quick('降落')">降落</button>
+            <button class="qb danger" onclick="quick('紧急停止')">紧急停止</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== State ======
+let homeX=null,homeY=null,lastAlt=null,ws=null,loading=false,camUrl=null,camAge=0;
+
+const $=id=>document.getElementById(id);
+
+// ====== Telemetry grid ======
+const telemFields=[
+  {id:'t-alt',label:'ALT (m)',cls:''},
+  {id:'t-state',label:'STATUS',cls:''},
+  {id:'t-x',label:'X NORTH',cls:''},
+  {id:'t-y',label:'Y EAST',cls:''},
+  {id:'t-yaw',label:'YAW (°)',cls:''},
+  {id:'t-dist',label:'DIST HOME',cls:''},
+];
+let tg={}; telemFields.forEach(f=>{
+  const d=document.createElement('div');
+  d.style.cssText='background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:4px;padding:6px;text-align:center';
+  d.innerHTML=`<div class="v" id="${f.id}" style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--cyan)">--</div><div class="l" style="font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:1px">${f.label}</div>`;
+  $('telem-grid').appendChild(d);
+  tg[f.id]=d.querySelector('.v');
+});
+
+// ====== Add message ======
+function addLine(cls,text){
+  const d=document.createElement('div');d.className='line '+cls;d.textContent=text;
+  $('msgs').appendChild(d);$('msgs').scrollTop=$('msgs').scrollHeight;
+}
+
+// ====== Typing ======
+function showTyping(){
+  const d=document.createElement('div');d.className='typing';d.id='typing-el';
+  d.innerHTML='<span>●</span><span>●</span><span>●</span> UAV Agent 处理中...';
+  $('typing-area').appendChild(d);
+}
+function hideTyping(){const e=$('typing-el');if(e)e.remove();}
+
+// ====== Send ======
+async function send(){
+  const txt=$('cmd').value.trim();if(!txt||loading)return;
+  addLine('user',txt);$('cmd').value='';loading=true;$('sendbtn').disabled=true;showTyping();
+  try{
+    const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:txt})});
+    const d=await r.json();hideTyping();
+    const reply=(d.reply||'无响应').trim();
+    reply.split('\n').forEach(l=>addLine('bot',l));
+  }catch(e){hideTyping();addLine('err','连接失败: '+e.message)}
+  loading=false;$('sendbtn').disabled=false;
+}
+
+function quick(t){$('cmd').value=t;send()}
+
+// ====== Tab switch ======
+function switchTab(el,tab){
+  document.querySelectorAll('.sb-nav .item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  ['tab-chat','tab-camera','tab-map'].forEach(id=>$(id).style.display=id===`tab-${tab}`?'':'none');
+}
+
+// ====== Draw map ======
+function drawMap(cvid,w,h){
+  const cv=$(cvid);if(!cv)return;const ctx=cv.getContext('2d');
+  cv.width=cv.clientWidth||w;cv.height=cv.clientHeight||h;const cw=cv.width,ch=cv.height;if(!cw||!ch)return;
+  ctx.clearRect(0,0,cw,ch);
+  const sc=1.2,cx=cw/2,cy=ch/2,tx=parseFloat(tg['t-x']?.textContent)||0,ty=parseFloat(tg['t-y']?.textContent)||0,yaw=parseFloat(tg['t-yaw']?.textContent)||0;
+  ctx.strokeStyle='rgba(59,130,246,.06)';ctx.lineWidth=1;
+  for(let i=0;i<cw;i+=60)ctx.stroke(new Path2D(`M${i} 0 V${ch}`));
+  for(let i=0;i<ch;i+=60)ctx.stroke(new Path2D(`M0 ${i} H${cw}`));
+  ctx.fillStyle='rgba(255,255,255,.2)';ctx.beginPath();ctx.arc(cx,cy,3,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle='#3b82f6';ctx.font='8px monospace';ctx.fillText('HOME',cx+6,cy-4);
+  const ux=cx+tx*sc,uy=cy-ty*sc,landed=tg['t-state']?.textContent==='LAND';
+  ctx.fillStyle=landed?'rgba(255,255,255,.4)':'#3b82f6';ctx.shadowColor='#3b82f6';ctx.shadowBlur=landed?0:8;
+  ctx.beginPath();ctx.arc(ux,uy,4,0,2*Math.PI);ctx.fill();ctx.shadowBlur=0;
+  const yr=yaw*Math.PI/180;ctx.strokeStyle='var(--amber)';ctx.lineWidth=1.5;ctx.shadowColor='var(--amber)';ctx.shadowBlur=4;
+  ctx.beginPath();ctx.moveTo(ux,uy);ctx.lineTo(ux+Math.cos(yr)*10,uy-Math.sin(yr)*10);ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle='var(--dim)';ctx.font='9px monospace';ctx.fillText(`N${tx.toFixed(1)} E${ty.toFixed(1)}`,ux+6,uy-6);
+}
+
+// ====== WebSocket telemetry ======
+function connectWS(){
+  const proto=location.protocol==='https:'?'wss':'ws';
+  ws=new WebSocket(proto+'://'+location.host+'/ws/telemetry');
+  ws.onopen=()=>{
+    $('sb-dot').className='dot live';$('sb-status').textContent='LIVE';
+    $('conn-badge').textContent='LIVE';$('conn-badge').className='badge live';
+  };
+  ws.onclose=()=>{
+    $('sb-dot').className='dot';$('sb-status').textContent='IDLE';
+    $('conn-badge').textContent='IDLE';$('conn-badge').className='badge';
+    setTimeout(connectWS,3000);
+  };
+  ws.onerror=()=>ws.close();
+  ws.onmessage=e=>{
+    try{
+      const d=JSON.parse(e.data);if(!d.connected)return;
+      tg['t-alt'].textContent=d.alt.toFixed(1)+'m';
+      tg['t-state'].textContent=d.landed?'LAND':'FLY';tg['t-state'].style.color=d.landed?'var(--cyan)':'var(--amber)';
+      tg['t-x'].textContent=d.x.toFixed(0)+'m';tg['t-y'].textContent=d.y.toFixed(0)+'m';
+      tg['t-yaw'].textContent=d.yaw.toFixed(0)+'°';
+      if(homeX===null&&d.landed&&d.alt<.5){homeX=d.x;homeY=d.y}
+      tg['t-dist'].textContent=homeX!==null?Math.hypot(d.x-homeX,d.y-homeY).toFixed(0)+'m':'--';
+      $('ch-alt').textContent=d.alt.toFixed(1)+'m';$('ch-x').textContent=d.x.toFixed(0);$('ch-y').textContent=d.y.toFixed(0);
+      $('ch-yaw').textContent=d.yaw.toFixed(0)+'°';$('ch-state').textContent=d.landed?'LAND':'FLY';
+      if(lastAlt!==null){const diff=d.alt-lastAlt;$('ch-state').style.color=diff>.3?'var(--green)':diff<-.3?'var(--red)':''}
+      lastAlt=d.alt;
+      drawMap('pos-mini',280,110);drawMap('pmap',800,500);
+    }catch(e){}
+  };
+}
+
+// ====== Camera ======
+async function pollCam(){
+  try{
+    const r=await fetch('/camera/snapshot');
+    if(r.ok){if(camUrl)URL.revokeObjectURL(camUrl);$('cam-img').src=camUrl=URL.createObjectURL(await r.blob());camAge=0}
+  }catch(e){camAge+=1.5}
+  $('cam-age').textContent=(camAge<1?'LIVE':camAge.toFixed(1)+'s');
+  $('cam-age').style.color=camAge<1?'var(--green)':'var(--amber)';
+}
+
+// ====== Init ======
+connectWS();setInterval(pollCam,1500);
+setInterval(()=>{$('sb-clock').textContent=$('top-clock').textContent=new Date().toLocaleTimeString()},1000);
+setInterval(()=>{drawMap('pos-mini',280,110)},3000);
+</script>
+</body>
+</html>

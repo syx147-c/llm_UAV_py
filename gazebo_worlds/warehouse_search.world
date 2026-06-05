@@ -1,0 +1,151 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="warehouse_search">
+    <!-- ═══════════════════════════════════════════════ -->
+    <!-- 仓库搜索场景 — Indoor Search & Depth Test     -->
+    <!-- 80x60m 室内, 货架+通道+隐蔽目标               -->
+    <!-- ═══════════════════════════════════════════════ -->
+
+    <include><uri>model://sun</uri></include>
+    <include><uri>model://ground_plane</uri></include>
+
+    <!-- ═══════════ 仓库外墙 ═══════════ -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 30 4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>80 0.5 8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>80 0.5 8</size></box></geometry>
+          <material><ambient>0.3 0.3 0.3 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -30 4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>80 0.5 8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>80 0.5 8</size></box></geometry>
+          <material><ambient>0.3 0.3 0.3 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_east">
+      <static>true</static>
+      <pose>40 0 4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>0.5 60 8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 60 8</size></box></geometry>
+          <material><ambient>0.3 0.3 0.3 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-40 0 4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>0.5 60 8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 60 8</size></box></geometry>
+          <material><ambient>0.3 0.3 0.3 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ═══════════ 货架行 (生成通道) ═══════════ -->
+    <!-- Row 1 -->
+    <model name="shelf_a1"><static>true</static><pose>-25 -15 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 15 6</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 15 6</size></box></geometry><material><ambient>0.5 0.4 0.3 1</ambient></material></visual></link></model>
+    <model name="shelf_a2"><static>true</static><pose>-25 15 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 15 6</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 15 6</size></box></geometry><material><ambient>0.5 0.4 0.3 1</ambient></material></visual></link></model>
+
+    <!-- Row 2 -->
+    <model name="shelf_b1"><static>true</static><pose>-10 -15 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 15 6</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 15 6</size></box></geometry><material><ambient>0.5 0.4 0.3 1</ambient></material></visual></link></model>
+    <model name="shelf_b2"><static>true</static><pose>-10 15 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 15 6</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 15 6</size></box></geometry><material><ambient>0.5 0.4 0.3 1</ambient></material></visual></link></model>
+
+    <!-- Row 3 -->
+    <model name="shelf_c1"><static>true</static><pose>5 -15 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 15 6</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 15 6</size></box></geometry><material><ambient>0.5 0.4 0.3 1</ambient></material></visual></link></model>
+    <model name="shelf_c2"><static>true</static><pose>5 15 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 15 6</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 15 6</size></box></geometry><material><ambient>0.5 0.4 0.3 1</ambient></material></visual></link></model>
+
+    <!-- Row 4 -->
+    <model name="shelf_d1"><static>true</static><pose>20 -15 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 15 6</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 15 6</size></box></geometry><material><ambient>0.5 0.4 0.3 1</ambient></material></visual></link></model>
+    <model name="shelf_d2"><static>true</static><pose>20 15 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 15 6</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 15 6</size></box></geometry><material><ambient>0.5 0.4 0.3 1</ambient></material></visual></link></model>
+
+    <!-- ═══════════ 货架上的箱子 (高对比度目标) ═══════════ -->
+    <model name="cargo_red"><static>true</static><pose>-25 0 4 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>0.8 0.6 0.5</size></box></geometry></collision><visual name="visual"><geometry><box><size>0.8 0.6 0.5</size></box></geometry><material><ambient>1 0.1 0.1 1</ambient></material></visual></link></model>
+
+    <model name="cargo_blue"><static>true</static><pose>-10 5 4 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>0.8 0.6 0.5</size></box></geometry></collision><visual name="visual"><geometry><box><size>0.8 0.6 0.5</size></box></geometry><material><ambient>0.1 0.1 1 1</ambient></material></visual></link></model>
+
+    <model name="cargo_yellow"><static>true</static><pose>5 0 4 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>0.8 0.6 0.5</size></box></geometry></collision><visual name="visual"><geometry><box><size>0.8 0.6 0.5</size></box></geometry><material><ambient>1 1 0.1 1</ambient></material></visual></link></model>
+
+    <model name="cargo_green"><static>true</static><pose>20 -10 4 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>0.8 0.6 0.5</size></box></geometry></collision><visual name="visual"><geometry><box><size>0.8 0.6 0.5</size></box></geometry><material><ambient>0.1 1 0.1 1</ambient></material></visual></link></model>
+
+    <!-- ═══════════ 地面货物堆 (避障 + 搜索目标) ═══════════ -->
+    <model name="pallet_stack_1"><static>true</static><pose>-17 12 2 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>2 1.5 4</size></box></geometry></collision><visual name="visual"><geometry><box><size>2 1.5 4</size></box></geometry><material><ambient>0.7 0.5 0.2 1</ambient></material></visual></link></model>
+
+    <model name="pallet_stack_2"><static>true</static><pose>12 -12 2 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>2 1.5 4</size></box></geometry></collision><visual name="visual"><geometry><box><size>2 1.5 4</size></box></geometry><material><ambient>0.7 0.5 0.2 1</ambient></material></visual></link></model>
+
+    <!-- ═══════════ 隐蔽角落的目标 (深度估计验证) ═══════════ -->
+    <model name="hidden_target_1">
+      <static>true</static>
+      <pose>28 20 0.8 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><sphere><radius>0.5</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.5</radius></sphere></geometry>
+          <material><ambient>1 0 0 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="hidden_target_2">
+      <static>true</static>
+      <pose>-30 -20 0.8 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><sphere><radius>0.5</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.5</radius></sphere></geometry>
+          <material><ambient>0 0 1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ═══════════ 立柱 (结构障碍) ═══════════ -->
+    <model name="column_1"><static>true</static><pose>-15 25 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><cylinder><radius>0.4</radius><length>6</length></cylinder></geometry></collision><visual name="visual"><geometry><cylinder><radius>0.4</radius><length>6</length></cylinder></geometry><material><ambient>0.4 0.4 0.4 1</ambient></material></visual></link></model>
+    <model name="column_2"><static>true</static><pose>15 25 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><cylinder><radius>0.4</radius><length>6</length></cylinder></geometry></collision><visual name="visual"><geometry><cylinder><radius>0.4</radius><length>6</length></cylinder></geometry><material><ambient>0.4 0.4 0.4 1</ambient></material></visual></link></model>
+    <model name="column_3"><static>true</static><pose>-15 -25 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><cylinder><radius>0.4</radius><length>6</length></cylinder></geometry></collision><visual name="visual"><geometry><cylinder><radius>0.4</radius><length>6</length></cylinder></geometry><material><ambient>0.4 0.4 0.4 1</ambient></material></visual></link></model>
+    <model name="column_4"><static>true</static><pose>15 -25 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><cylinder><radius>0.4</radius><length>6</length></cylinder></geometry></collision><visual name="visual"><geometry><cylinder><radius>0.4</radius><length>6</length></cylinder></geometry><material><ambient>0.4 0.4 0.4 1</ambient></material></visual></link></model>
+
+    <!-- ═══════════ 叉车 + 设备 (工业目标) ═══════════ -->
+    <model name="forklift">
+      <static>true</static>
+      <pose>30 0 1 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>3 1.2 2</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>3 1.2 2</size></box></geometry>
+          <material><ambient>1 0.6 0 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

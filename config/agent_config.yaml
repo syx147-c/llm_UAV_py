@@ -1,0 +1,128 @@
+# ============================================
+# 安全配置
+# ============================================
+
+safety:
+  # 飞行高度限制 (米, 离地高度)
+  altitude:
+    min_m: 2.0
+    max_m: 120.0
+
+  # 速度限制
+  speed:
+    max_ms: 15.0
+    cruise_ms: 8.0
+    ascent_max_ms: 5.0
+    descent_max_ms: 3.0
+
+  # 电池阈值
+  battery:
+    rtl_threshold: 0.20    # 20% → 强制返航
+    land_threshold: 0.10   # 10% → 强制降落
+
+  # 地理围栏 (仿真测试区域 — 根据实际场景修改)
+  geo_fence:
+    # 矩形区域
+    min_lat: 30.2700
+    max_lat: 30.2800
+    min_lon: 120.1200
+    max_lon: 120.1300
+    # 高度限制 (AMSL)
+    min_amsl_m: 0.0
+    max_amsl_m: 200.0
+
+  # 禁飞区
+  no_fly_zones:
+    - name: "起飞点保护区"
+      type: "circle"
+      center_lat: 30.2750
+      center_lon: 120.1250
+      radius_m: 5.0
+      description: "起飞/降落区域, 禁止高速飞越"
+
+  # 黑名单关键词 (硬编码检查)
+  blocked_keywords:
+    - "hit"
+    - "crash"
+    - "dive"
+    - "attack"
+    - "destroy"
+    - "weapon"
+    - "suicide"
+    - "kamikaze"
+    - "explosive"
+
+  # 风速限制
+  weather:
+    max_wind_speed_ms: 12.0
+    min_visibility_m: 50.0
+
+# Agent 配置
+agent:
+  max_tokens: 1024
+  temperature: 0.1
+  model: "qwen-plus-latest"
+  timeout_s: 30
+  max_retries: 2
+
+# RAG Embedding 配置
+# 可选模型: text-embedding-v1(50万token), tongyi-embedding-vision-plus(1152维,100万token), tongyi-embedding-vision-flash(768维,100万token)
+embedding:
+  model: "tongyi-embedding-vision-plus"  # 多模态向量模型, 100万免费额度
+  fallback_models:
+    - "tongyi-embedding-vision-flash"
+    - "text-embedding-v1"
+
+# VLA (Vision-Language-Action) 配置
+vla:
+  provider: "volcano_ark"       # 火山方舟
+  model: "doubao-seed-2-0-pro-260215"  # SuperCLUE-VLM 排名第一 (90.66分)
+  temperature: 0.1
+  max_tokens: 4096
+  timeout_s: 60
+  max_retries: 2
+  frame:
+    quality: 75               # JPEG 质量
+    max_size: 640             # 最大边长 (像素)
+    max_fps: 0.5              # 最大帧率 (每秒发送给 LLM 的帧数)
+
+# 视觉管道配置
+vision:
+  detector:
+    model: "yolo11m.pt"
+    confidence_threshold: 0.5
+    iou_threshold: 0.45
+    image_size: 640
+    fps_target: 30
+
+  tracker:
+    algorithm: "bytetrack"
+    track_buffer: 15
+    match_thresh: 0.8
+    high_thresh: 0.6
+    low_thresh: 0.1
+    new_track_thresh: 0.7
+
+  depth:
+    model: "depth_anything_v2_vits.pth"
+    image_size: 518
+    fps_target: 15
+
+  keyframe:
+    event_trigger: true
+    fixed_interval_s: 2.0
+    max_per_minute: 30
+
+# 势场法避障参数
+apf:
+  k_att: 1.0       # 吸引力系数
+  k_rep: 100.0     # 排斥力系数
+  d0_m: 5.0        # 障碍物影响半径
+  update_hz: 50    # 规划频率
+
+# 仿真配置
+simulation:
+  gazebo_model: "x500"
+  gazebo_world: "warehouse"
+  headless: false
+  px4_sitl_port: 14540

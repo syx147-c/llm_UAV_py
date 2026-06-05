@@ -1,0 +1,47 @@
+# ============================================
+# ros_gz_bridge 配置: Gazebo Ignition ↔ ROS2
+# 用于将 Gazebo 相机图像、里程计等桥接到 ROS2 topic
+# ============================================
+
+# --- 相机图像 ---
+- ros_topic_name: "/camera/image_raw"
+  gz_topic_name: "/world/warehouse/model/x500_camera/link/camera_link/sensor/camera_front/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+  subscriber_queue_length: 5
+  publisher_queue_length: 5
+
+# --- 相机内参 ---
+- ros_topic_name: "/camera/camera_info"
+  gz_topic_name: "/world/warehouse/model/x500_camera/link/camera_link/sensor/camera_front/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+# --- 无人机里程计 (Gazebo ground truth) ---
+- ros_topic_name: "/odom"
+  gz_topic_name: "/model/x500/odometry"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# --- 无人机真实位姿 ---
+- ros_topic_name: "/ground_truth/pose"
+  gz_topic_name: "/world/warehouse/model/x500/pose"
+  ros_type_name: "geometry_msgs/msg/PoseStamped"
+  gz_type_name: "gz.msgs.Pose"
+  direction: GZ_TO_ROS
+
+# --- IMU 数据 ---
+- ros_topic_name: "/imu"
+  gz_topic_name: "/world/warehouse/model/x500/link/imu_link/sensor/imu_sensor/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "gz.msgs.IMU"
+  direction: GZ_TO_ROS
+
+# --- 视觉检测命令 (ROS2 → Agent 内部通信, 不需要 Gazebo 桥接) ---
+# Agent 通过 ROS2 topic 向视觉管道发送指令
+# /vision/search_cmd  (String: target description)
+# /vision/track_cmd   (Int32: target track ID)
+# /vision/track_status (String: status feedback)

@@ -1,0 +1,65 @@
+# ============================================
+# Phase 2: 相机配置文件 (Gazebo Classic Iris)
+# ============================================
+
+camera:
+  # 相机内参 (80 deg HFOV @ 640x480)
+  fx: 554.25
+  fy: 554.25
+  cx: 320.0
+  cy: 240.0
+
+  # 图像
+  width: 640
+  height: 480
+  fps: 30
+
+  # 安装位置 (相对于 base_link)
+  # 前置, 下倾 17 度
+  pose:
+    x: 0.15    # 前方 15cm
+    y: 0.0
+    z: 0.03    # 顶部 3cm
+    roll: 0.0
+    pitch: 0.3  # ~17 deg 下倾
+    yaw: 0.0
+
+  # 噪声模型 (域随机化)
+  noise:
+    enabled: true
+    mean: 0.0
+    stddev: 0.007   # 高斯噪声标准差
+
+  # ROS2 topic 映射
+  topics:
+    image_raw: "/camera/image_raw"
+    camera_info: "/camera/camera_info"
+
+# 视觉管道参数
+pipeline:
+  detector:
+    model: "yolo11m.pt"
+    confidence: 0.5
+    iou: 0.45
+    image_size: 640
+
+  tracker:
+    algorithm: "bytetrack_v2"
+    track_buffer: 15
+    match_thresh: 0.8
+    high_thresh: 0.6
+    low_thresh: 0.1
+    new_track_thresh: 0.7
+
+  depth:
+    enabled: true
+    model: "depth_anything_v2_vits.pth"
+    interval_frames: 5   # 每 5 帧推理一次
+
+  keyframe:
+    interval_s: 2.0
+    max_per_minute: 30
+    event_triggers:
+      - new_target
+      - target_lost
+      - collision_risk

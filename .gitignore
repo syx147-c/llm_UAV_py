@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Models (too large for git)
+models/
+*.pth
+*.pt
+*.bin
+*.safetensors
+*.onnx
+
+# Cache
+.cache/
+*.log
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# AirSim logs
+airsim_rec.txt
+
+# Large data
+*.bag
+*.db

@@ -1,0 +1,189 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="obstacle_course">
+    <!-- ═══════════════════════════════════════════════ -->
+    <!-- 避障训练场 — APF Obstacle Avoidance Course    -->
+    <!-- 200x200m 场地, 密集障碍物 + 窄通道            -->
+    <!-- ═══════════════════════════════════════════════ -->
+
+    <!-- 环境光 + 太阳 -->
+    <include><uri>model://sun</uri></include>
+
+    <!-- 地面 -->
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <!-- ═══════════ 核心障碍区: 建筑群 ═══════════ -->
+    <!-- 大型建筑 (测试排斥力场) -->
+    <model name="building_a">
+      <static>true</static>
+      <pose>15 0 5 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>8 6 10</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>8 6 10</size></box></geometry>
+          <material><ambient>0.6 0.4 0.2 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="building_b">
+      <static>true</static>
+      <pose>25 -10 4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>5 10 8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>5 10 8</size></box></geometry>
+          <material><ambient>0.5 0.5 0.5 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="building_c">
+      <static>true</static>
+      <pose>-12 12 6 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>7 7 12</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>7 7 12</size></box></geometry>
+          <material><ambient>0.7 0.5 0.3 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ═══════════ 圆柱障碍 (测试侧向避让) ═══════════ -->
+    <model name="pillar_1">
+      <static>true</static>
+      <pose>5 8 5 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><cylinder><radius>1.5</radius><length>10</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>1.5</radius><length>10</length></cylinder></geometry>
+          <material><ambient>0.9 0.1 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pillar_2">
+      <static>true</static>
+      <pose>18 -8 4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><cylinder><radius>1.0</radius><length>8</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>1.0</radius><length>8</length></cylinder></geometry>
+          <material><ambient>0.9 0.3 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pillar_3">
+      <static>true</static>
+      <pose>-8 -15 6 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><cylinder><radius>1.2</radius><length>12</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>1.2</radius><length>12</length></cylinder></geometry>
+          <material><ambient>0.1 0.3 0.9 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ═══════════ 窄通道 (测试局部极小值破除) ═══════════ -->
+    <model name="wall_left">
+      <static>true</static>
+      <pose>30 6 4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>1 20 8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>1 20 8</size></box></geometry>
+          <material><ambient>0.4 0.4 0.4 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_right">
+      <static>true</static>
+      <pose>30 -6 4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>1 20 8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>1 20 8</size></box></geometry>
+          <material><ambient>0.4 0.4 0.4 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ═══════════ 散落障碍物 ═══════════ -->
+    <model name="box_obstacle_1">
+      <static>true</static>
+      <pose>-5 20 2 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>3 3 4</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>3 3 4</size></box></geometry>
+          <material><ambient>0.8 0.6 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="box_obstacle_2">
+      <static>true</static>
+      <pose>10 -20 1.5 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>2 2 3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>2 2 3</size></box></geometry>
+          <material><ambient>0.2 0.7 0.3 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="box_obstacle_3">
+      <static>true</static>
+      <pose>-20 5 2.5 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>4 3 5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>4 3 5</size></box></geometry>
+          <material><ambient>0.1 0.5 0.8 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 更多小障碍物 -->
+    <model name="small_obs_1"><static>true</static><pose>22 22 1.5 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1.5 1.5 3</size></box></geometry></collision><visual name="visual"><geometry><box><size>1.5 1.5 3</size></box></geometry><material><ambient>0.6 0.6 0.6 1</ambient></material></visual></link></model>
+    <model name="small_obs_2"><static>true</static><pose>-22 -10 1.5 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1.5 1.5 3</size></box></geometry></collision><visual name="visual"><geometry><box><size>1.5 1.5 3</size></box></geometry><material><ambient>0.6 0.6 0.6 1</ambient></material></visual></link></model>
+    <model name="small_obs_3"><static>true</static><pose>35 15 1 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 1 2</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 1 2</size></box></geometry><material><ambient>0.7 0.7 0.7 1</ambient></material></visual></link></model>
+    <model name="small_obs_4"><static>true</static><pose>-30 18 1 0 0 0</pose><link name="body"><collision name="collision"><geometry><box><size>1 1 2</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 1 2</size></box></geometry><material><ambient>0.7 0.7 0.7 1</ambient></material></visual></link></model>
+
+    <!-- ═══════════ 树木区域 (自然障碍) ═══════════ -->
+    <model name="tree_1"><static>true</static><pose>40 10 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><cylinder><radius>0.5</radius><length>6</length></cylinder></geometry></collision><visual name="visual"><geometry><cylinder><radius>0.5</radius><length>6</length></cylinder></geometry><material><ambient>0.1 0.6 0.1 1</ambient></material></visual></link></model>
+    <model name="tree_2"><static>true</static><pose>42 12 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><cylinder><radius>0.5</radius><length>6</length></cylinder></geometry></collision><visual name="visual"><geometry><cylinder><radius>0.5</radius><length>6</length></cylinder></geometry><material><ambient>0.1 0.5 0.1 1</ambient></material></visual></link></model>
+    <model name="tree_3"><static>true</static><pose>38 13 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><cylinder><radius>0.4</radius><length>5</length></cylinder></geometry></collision><visual name="visual"><geometry><cylinder><radius>0.4</radius><length>5</length></cylinder></geometry><material><ambient>0.1 0.7 0.1 1</ambient></material></visual></link></model>
+    <model name="tree_4"><static>true</static><pose>45 8 3 0 0 0</pose><link name="body"><collision name="collision"><geometry><cylinder><radius>0.5</radius><length>6</length></cylinder></geometry></collision><visual name="visual"><geometry><cylinder><radius>0.5</radius><length>6</length></cylinder></geometry><material><ambient>0.1 0.6 0.1 1</ambient></material></visual></link></model>
+
+  </world>
+</sdf>
