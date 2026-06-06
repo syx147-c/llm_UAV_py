@@ -538,7 +538,7 @@ def panoramic_scan(yaw_steps: int = 4, altitude: float = None) -> dict:
         # 本地 Grounding DINO (免费GPU)
         try:
             from uav_perception.local_detector import detect_objects as gdino_detect
-            gdino_objs = gdino_detect(frame, "tree . road . building . car . water . statue . fountain . bench . rock . person . vehicle", 0.15)
+            gdino_objs = gdino_detect(frame, "tree . grass . building . road . vehicle . person . rock . water", 0.25)
             for o in gdino_objs[:6]:
                 objects.append({"name": o["category"], "score": o["score"], "color": "", "bbox": o["bbox"]})
             if objects:
@@ -624,7 +624,7 @@ def visual_scan() -> dict:
         if frame is None:
             return {"scene": "无画面", "objects": [], "error": "无摄像头帧"}
         from uav_perception.local_detector import detect_objects
-        objs = detect_objects(frame, "tree . road . building . car . water . statue . fountain . bench . rock . person . vehicle", 0.15)
+        objs = detect_objects(frame, "tree . grass . building . road . vehicle . person . rock . water", 0.25)
         result = {"scene": "地面扫描", "objects": []}
         grid_labels = ["top-left", "top-center", "top-right", "mid-left", "center", "mid-right", "bottom-left", "bottom-center", "bottom-right"]
         for o in objs:

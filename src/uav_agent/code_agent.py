@@ -147,16 +147,24 @@ CODE_AGENT_PROMPT = """你是无人机飞行助手。用户用自然语言跟你
 - 如果上一步失败了, 回退策略是什么？
 
 ## 输出格式
-```
+用 # [推理] 注释写思考, # [行动] 写回复。然后输出```python代码块:
+
 # [推理] (1-2行决策思路)
-# [行动] 简短人话回复
+# [行动] 简短中文回复
 ```python
-(代码)
+(函数调用代码)
 ```
-例如:
+
+例如 "飞到8米高":
+# [推理] 当前地面高度0m, 直接起飞到8m。
+# [行动] 好的,起飞到8米
+```python
+takeoff(8)
 ```
-# [推理] 用户要看前方物体, 先确保飞行高度≥10m再检测。当前已起飞, 直接检测。
-# [行动] 好的,检测一下正前方能看到什么
+
+例如 "检测正前方有什么":
+# [推理] 当前已起飞, 直接调用 detect_objects 检测。
+# [行动] 好的,检测一下正前方
 ```python
 objs = detect_objects()
 if objs:
@@ -164,8 +172,18 @@ if objs:
     for obj in objs[:5]:
         print(f"  {obj.get('class', '?')}")
 else:
-    print("前方未检测到明显物体,可以试试panoramic_scan看周围")
+    print("前方未检测到明显物体")
 ```
+
+例如 "看看周围有什么":
+# [推理] 需要360度全景感知,调用panoramic_scan。
+# [行动] 好的,我转一圈看看周围
+```python
+scan = panoramic_scan()
+print(scan.get("summary", "扫描完成"))
+```
+
+**注意: ```python 代码块内必须包含实际的函数调用, 不能只有注释!**
 
 ## 飞行规则
 - takeoff(altitude_m) = 飞到离地多少米(绝对值, 非增量)。当前高度够高时不要重复起飞
@@ -469,6 +487,39 @@ def _process_code_response(response, user_msg=""):
         return {"reply": reply_text or raw[:300], "code": None, "output": ""}
     _log(f"CODE:\n{code}")
 
+    # 空代码检测: LLM 有时只生成注释忘了写实际调用
+    non_comment_lines = [l for l in code.split("\n") if l.strip() and not l.strip().startswith("#")]
+    if not non_comment_lines:
+        _log("EMPTY_CODE: 代码块只有注释无实际调用, 触发修正")
+        try:
+            fix_model = _get_code_llm()
+            from langchain_core.messages import HumanMessage
+            fix_prompt = f"""你上次输出只有注释没写实际代码。请根据用户指令生成可执行的Python代码。
+
+可用函数:
+{DRONE_FUNCTIONS}
+
+用户指令: {user_msg}
+
+请只在```python块中写出实际函数调用。"""
+            fix_resp = fix_model.invoke([HumanMessage(content=fix_prompt)])
+            fix_code_str = _extract_code(str(fix_resp.content))
+            if fix_code_str and [l for l in fix_code_str.split("\n") if l.strip() and not l.strip().startswith("#")]:
+                code = fix_code_str
+                _log(f"RETRY CODE:\n{code}")
+                # 从修正代码提取自然语言回复
+                pre_block = str(fix_resp.content).split("```")[0].strip()
+                for line in pre_block.split("\n"):
+                    line_s = line.strip()
+                    if not line_s.startswith("#"):
+                        reply_text += line + "\n"
+                reply_text = reply_text.strip()
+            else:
+                return {"reply": "指令已理解但未能生成有效代码, 请换个说法重试", "code": None, "output": ""}
+        except Exception as e:
+            _log(f"EMPTY_CODE retry failed: {e}")
+            return {"reply": f"代码生成失败: {e}", "code": None, "output": ""}
+
     # Safety Gate: 预执行扫描 (DroneFlow模式)
     safety_violation = _validate_code(code)
     if safety_violation:
@@ -497,7 +548,11 @@ def _process_code_response(response, user_msg=""):
 ```
 错误: {e}
 用户请求: {user_msg}
-修正代码, 重新输出```python```块。如果是暂时性错误(视觉无结果等), 加容错。"""
+
+可用函数:
+{DRONE_FUNCTIONS}
+
+修正代码, 重新输出```python块。只调用以上可用函数, 不要导入外部库。"""
             fix_resp = fix_model.invoke([HumanMessage(content=fix_prompt)])
             fix_code_str = _extract_code(str(fix_resp.content))
             if fix_code_str:
@@ -772,8 +827,8 @@ def _make_detect_objects():
             from uav_bridge.camera_capture import get_latest_frame
             frame = get_latest_frame()
             if frame is not None:
-                labels = "tree . road . building . car . water . statue . fountain . bench . rock . person . vehicle . structure"
-                objs = gdino_detect(frame, labels, 0.15)
+                labels = "tree . grass . building . road . vehicle . person . rock . water"
+                objs = gdino_detect(frame, labels, 0.20)
                 if objs:
                     dets = [{"class": o["category"], "color": "", "confidence": o["score"],
                              "bbox": o["bbox"]} for o in objs]
